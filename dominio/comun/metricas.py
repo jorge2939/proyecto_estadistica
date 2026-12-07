@@ -1,46 +1,38 @@
-"""
-Funciones estadisticas puras reutilizables para el dominio del curso de Estadistica Inferencial.
-"""
+"""Funciones estadísticas reutilizables para el curso."""
 
+from math import isfinite, sqrt
 import warnings
+
 import numpy as np
 
 
-py_advertencia = warnings
-
-
 def error_estandar_mc(proporcion_estimada: float, repeticiones_b: int) -> float:
-    """
-    Calcula el Error Estandar Monte Carlo (EE_MC) para una proporcion estimada.
-    EE_MC = sqrt(proporcion_estimada * (1 - proporcion_estimada) / repeticiones_b)
-    
-    Si la proporcion estimada es 0 o 1, emite una advertencia indicando que la estimacion
-    del error estandar es poco informativa.
-    """
-    if proporcion_estimada <= 0.0 or proporcion_estimada >= 1.0:
-        py_advertencia.warn(
-            f"Advertencia: proporcion_estimada = {proporcion_estimada}. La proporcion estimada es 0 o 1, "
-            "por lo que la estimacion del error estandar Monte Carlo es poco informativa.",
-            UserWarning
-        )
-    
+    """Calcula el error estándar Monte Carlo de una proporción."""
     if repeticiones_b <= 0:
-        raise ValueError("El numero de repeticiones B debe ser mayor que 0.")
-        
-    ee_mc_calculado = np.sqrt(proporcion_estimada * (1.0 - proporcion_estimada) / repeticiones_b)
-    return float(ee_mc_calculado)
+        raise ValueError("El número de repeticiones B debe ser mayor que 0.")
+    if not 0.0 <= proporcion_estimada <= 1.0:
+        raise ValueError("La proporción estimada debe estar entre 0 y 1.")
+    if proporcion_estimada in (0.0, 1.0):
+        warnings.warn(
+            f"La proporción estimada es {proporcion_estimada:.0f}. "
+            "El error estándar Monte Carlo estimado es poco informativo.",
+            UserWarning,
+            stacklevel=2,
+        )
+    return sqrt(proporcion_estimada * (1.0 - proporcion_estimada) / repeticiones_b)
 
 
-def estandarizar_medias(medias_muestrales: np.ndarray, media_poblacional: float, sigma_poblacional: float, tamano_muestra: int) -> np.ndarray:
-    """
-    Estandariza las medias muestrales para obtener U_n.
-    U_n = (medias_muestrales - media_poblacional) / (sigma_poblacional / sqrt(tamano_muestra))
-    """
+def estandarizar_medias(
+    medias_muestrales: np.ndarray,
+    media_poblacional: float,
+    sigma_poblacional: float,
+    tamano_muestra: int,
+) -> np.ndarray:
+    """Estandariza las medias usando el error estándar poblacional."""
     if tamano_muestra <= 0:
-        raise ValueError("El tamano de muestra n debe ser mayor que 0.")
-    if sigma_poblacional <= 0:
-        raise ValueError("La desviacion estandar sigma debe ser mayor que 0.")
-        
-    error_estandar_teorico = sigma_poblacional / np.sqrt(tamano_muestra)
-    medias_estandarizadas = (medias_muestrales - media_poblacional) / error_estandar_teorico
-    return medias_estandarizadas
+        raise ValueError("El tamaño de muestra n debe ser mayor que 0.")
+    if not isfinite(sigma_poblacional) or sigma_poblacional <= 0:
+        raise ValueError("La desviación estándar sigma debe ser finita y positiva.")
+
+    error_estandar_teorico = sigma_poblacional / sqrt(tamano_muestra)
+    return (medias_muestrales - media_poblacional) / error_estandar_teorico

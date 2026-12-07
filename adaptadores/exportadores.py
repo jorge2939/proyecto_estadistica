@@ -1,44 +1,34 @@
-# ==============================================================================
-# ADAPTADOR DE EXPORTADORES
-# Guarda las tablas de resultados numericos en formato CSV para el informe.
-# ==============================================================================
+"""Exportación de las tablas del Proyecto A a CSV."""
 
-os = __import__('os')
-csv = __import__('csv')
+import csv
+from pathlib import Path
+
+from dominio.proyecto_1.parte_a import ResultadoMuestra
 
 
-def exportar_tablas_proyecto_1_a(tablas: dict, carpeta_salida: str) -> None:
-    """
-    Exporta las tablas del Proyecto 1 Parte A a archivos CSV en la carpeta especificada:
-    1. a_medias_y_ee.csv: Media teorica vs empirica y EE teorico vs empirico.
-    2. a_colas_probabilidad.csv: Comparacion de P(U_n > 2) entre Simulacion, TLC y Gamma exacta.
-    """
-    os.makedirs(carpeta_salida, exist_ok=True)
+def exportar_tablas(resultados: tuple[ResultadoMuestra, ...], directorio: Path) -> None:
+    directorio.mkdir(parents=True, exist_ok=True)
+    tablas = {
+        "medias_y_ee": (
+            "poblacion", "n", "media_teorica", "media_empirica", "ee_teorico", "ee_empirico",
+        ),
+        "colas_probabilidad": (
+            "poblacion", "n", "probabilidad_simulada", "error_estandar_monte_carlo",
+            "probabilidad_tlc", "probabilidad_exacta",
+        ),
+    }
+    for nombre, columnas in tablas.items():
+        filas = [tuple(getattr(resultado, columna) for columna in columnas) for resultado in resultados]
+        _escribir_tabla(directorio / f"{nombre}.csv", columnas, filas)
+        columnas_originales = tuple(
+            "probabilidad_teorema_limite_central" if columna == "probabilidad_tlc" else columna
+            for columna in columnas
+        )
+        _escribir_tabla(directorio / f"a_{nombre}.csv", columnas_originales, filas)
 
-    # ==========================================================================
-    # 1. Exportar a_medias_y_ee.csv
-    # ==========================================================================
-    ruta_archivo_medias = os.path.join(carpeta_salida, 'a_medias_y_ee.csv')
-    filas_medias = tablas['medias_y_ee']
 
-    if filas_medias:
-        nombres_columnas_medias = list(filas_medias[0].keys())
-        with open(ruta_archivo_medias, mode='w', newline='', encoding='ascii') as archivo_csv:
-            escritor_csv = csv.DictWriter(archivo_csv, fieldnames=nombres_columnas_medias)
-            escritor_csv.writeheader()
-            for fila in filas_medias:
-                escritor_csv.writerow(fila)
-
-    # ==========================================================================
-    # 2. Exportar a_colas_probabilidad.csv
-    # ==========================================================================
-    ruta_archivo_colas = os.path.join(carpeta_salida, 'a_colas_probabilidad.csv')
-    filas_colas = tablas['colas_probabilidad']
-
-    if filas_colas:
-        nombres_columnas_colas = list(filas_colas[0].keys())
-        with open(ruta_archivo_colas, mode='w', newline='', encoding='ascii') as archivo_csv:
-            escritor_csv = csv.DictWriter(archivo_csv, fieldnames=nombres_columnas_colas)
-            escritor_csv.writeheader()
-            for fila in filas_colas:
-                escritor_csv.writerow(fila)
+def _escribir_tabla(ruta: Path, columnas: tuple[str, ...], filas: list[tuple]) -> None:
+    with ruta.open("w", encoding="utf-8", newline="") as archivo:
+        escritor = csv.writer(archivo)
+        escritor.writerow(columnas)
+        escritor.writerows(filas)

@@ -45,6 +45,7 @@ cov-xml
 .hypothesis/
 .pytest_cache/
 cover/
+.venv/
 
 # Jupyter Notebook
 .ipynb_checkpoints

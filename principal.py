@@ -1,54 +1,66 @@
-# Orquestador principal del proyecto de estadistica inferencial.
-# Fija la semilla, ejecuta la simulacion, genera graficos, exporta tablas y presenta resultados.
+"""Ejecuta y presenta el Proyecto A de Estadística Inferencial."""
 
-import sys
+from pathlib import Path
+from platform import python_version
+
+import matplotlib
 import numpy as np
+import scipy
+
 import configuracion
+from adaptadores.exportadores import exportar_tablas
+from adaptadores.graficos import guardar_histogramas
+from adaptadores.informe import guardar_informe
 from dominio.proyecto_1.parte_a import ejecutar_parte_a
-from adaptadores.graficos import graficar_proyecto_1_a
-from adaptadores.exportadores import exportar_tablas_proyecto_1_a
 
-def main():
-    print("==================================================")
-    print(" CURSO: ESTADISTICA INFERENCIAL")
-    print(" PROYECTO A: MEDIA Y TEOREMA DEL LIMITE CENTRAL")
-    print("==================================================")
-    
-    # Impresion de metadatos del entorno para reproducibilidad
-    print(f"Version de Python: {sys.version.split()[0]}")
-    print(f"Version de NumPy: {np.__version__}")
-    print(f"Semilla utilizada: {configuracion.SEMILLA}")
-    print(f"Repeticiones Monte Carlo (B): {configuracion.B}")
-    print(f"Tamanos de muestra: {configuracion.TAMANOS_MUESTRA}")
-    print("--------------------------------------------------")
-    
-    # Inicializacion del generador aleatorio con semilla fija
-    generador_aleatorio = np.random.default_rng(configuracion.SEMILLA)
-    
-    # Ejecucion de los calculos y simulaciones de la parte A
-    resultados_parte_a = ejecutar_parte_a(generador_aleatorio)
-    
-    # Generacion y guardado de graficos (300 dpi)
-    carpeta_figuras = "salidas/proyecto_1/figuras"
-    graficar_proyecto_1_a(resultados_parte_a['distribuciones'], carpeta_figuras)
-    print(f"[Graficos guardados en]: {carpeta_figuras}/")
 
-    # Exportacion de tablas a archivos CSV
-    carpeta_tablas = "salidas/proyecto_1/tablas"
-    exportar_tablas_proyecto_1_a(resultados_parte_a['tablas'], carpeta_tablas)
-    print(f"[Tablas CSV guardadas en]: {carpeta_tablas}/")
-    print("--------------------------------------------------")
+def main(directorio_salida: Path | None = None) -> None:
+    if directorio_salida is None:
+        directorio_salida = Path(__file__).resolve().parent / "salidas" / "proyecto_1"
 
-    # Presentacion de resultados de medias y errores estandar
-    print("\n--- RESUMEN DE MEDIAS Y ERRORES ESTANDAR ---")
-    for fila_resultado in resultados_parte_a['tablas']['medias_y_ee']:
-        print(f"Poblacion: {fila_resultado['poblacion']:<12} | n = {fila_resultado['n']:<3} | Media Emp.: {fila_resultado['media_empirica']:.4f} | EE Emp.: {fila_resultado['ee_empirico']:.4f} (Teo: {fila_resultado['ee_teorico']:.4f})")
-        
-    # Presentacion de resultados del contraste de colas P(U_n > 2)
-    print("\n--- RESUMEN DE CONTRASTE DE COLAS P(U_n > 2) ---")
-    for fila_resultado in resultados_parte_a['tablas']['colas_probabilidad']:
-        probabilidad_exacta_str = f"{fila_resultado['probabilidad_exacta']:.4f}" if fila_resultado['probabilidad_exacta'] is not None else "N/A"
-        print(f"Poblacion: {fila_resultado['poblacion']:<12} | n = {fila_resultado['n']:<3} | P_Sim: {fila_resultado['probabilidad_simulada']:.4f} (EE_MC: {fila_resultado['error_estandar_monte_carlo']:.4f}) | TLC: {fila_resultado['probabilidad_teorema_limite_central']:.4f} | Exacta: {probabilidad_exacta_str}")
+    resultados = ejecutar_parte_a(
+        np.random.default_rng(configuracion.SEMILLA),
+        repeticiones=configuracion.B,
+        tamanos_muestra=configuracion.TAMANOS_MUESTRA,
+        media_normal=configuracion.POBLACION_NORMAL_MU,
+        sigma_normal=configuracion.POBLACION_NORMAL_SIGMA,
+        escala_exponencial=configuracion.POBLACION_EXPONENCIAL_ESCALA,
+    )
+
+    print("Proyecto A · Media y teorema del límite central")
+    print(
+        f"Python {python_version()} · NumPy {np.__version__} · "
+        f"SciPy {scipy.__version__} · Matplotlib {matplotlib.__version__}"
+    )
+    tamanos = ", ".join(map(str, configuracion.TAMANOS_MUESTRA))
+    print(f"Semilla {configuracion.SEMILLA} · B = {configuracion.B} · n = {tamanos}")
+
+    print("\nMedias y errores estándar (ms)")
+    print(
+        f"{'Población':<12} {'n':>3} {'Media teórica':>14} {'Media empírica':>15} "
+        f"{'EE teórico':>11} {'EE empírico':>11}"
+    )
+    for fila in resultados:
+        print(
+            f"{fila.poblacion:<12} {fila.n:>3} {fila.media_teorica:>14.4f} "
+            f"{fila.media_empirica:>15.4f} {fila.ee_teorico:>11.4f} {fila.ee_empirico:>11.4f}"
+        )
+
+    print("\nProbabilidad de cola P(U_n > 2)")
+    print(f"{'Población':<12} {'n':>3} {'Simulada':>9} {'EE MC':>9} {'TLC':>9} {'Exacta':>9}")
+    for fila in resultados:
+        print(
+            f"{fila.poblacion:<12} {fila.n:>3} {fila.probabilidad_simulada:>9.5f} "
+            f"{fila.error_estandar_monte_carlo:>9.5f} {fila.probabilidad_tlc:>9.5f} "
+            f"{fila.probabilidad_exacta:>9.5f}"
+        )
+
+    exportar_tablas(resultados, directorio_salida / "tablas")
+    figuras = guardar_histogramas(resultados, directorio_salida / "figuras")
+    informe = directorio_salida / "informe_proyecto_a.pdf"
+    guardar_informe(resultados, semilla=configuracion.SEMILLA, figuras=figuras, destino=informe)
+    print(f"\nTablas, figuras e informe guardados en {directorio_salida}")
+
 
 if __name__ == "__main__":
     main()
