@@ -1,10 +1,12 @@
 # Orquestador principal del proyecto de estadistica inferencial.
-# Fija la semilla, ejecuta la simulacion y presenta los resultados numericos.
+# Fija la semilla, ejecuta la simulacion, genera graficos, exporta tablas y presenta resultados.
 
 import sys
 import numpy as np
 import configuracion
 from dominio.proyecto_1.parte_a import ejecutar_parte_a
+from adaptadores.graficos import graficar_proyecto_1_a
+from adaptadores.exportadores import exportar_tablas_proyecto_1_a
 
 def main():
     print("==================================================")
@@ -26,6 +28,17 @@ def main():
     # Ejecucion de los calculos y simulaciones de la parte A
     resultados_parte_a = ejecutar_parte_a(generador_aleatorio)
     
+    # Generacion y guardado de graficos (300 dpi)
+    carpeta_figuras = "salidas/proyecto_1/figuras"
+    graficar_proyecto_1_a(resultados_parte_a['distribuciones'], carpeta_figuras)
+    print(f"[Graficos guardados en]: {carpeta_figuras}/")
+
+    # Exportacion de tablas a archivos CSV
+    carpeta_tablas = "salidas/proyecto_1/tablas"
+    exportar_tablas_proyecto_1_a(resultados_parte_a['tablas'], carpeta_tablas)
+    print(f"[Tablas CSV guardadas en]: {carpeta_tablas}/")
+    print("--------------------------------------------------")
+
     # Presentacion de resultados de medias y errores estandar
     print("\n--- RESUMEN DE MEDIAS Y ERRORES ESTANDAR ---")
     for fila_resultado in resultados_parte_a['tablas']['medias_y_ee']:
